@@ -1,0 +1,28 @@
+export type Kind = 'dg' | 'fin' | 'gaa';
+export interface Params {
+  version: 1; name: string; kind: Kind;
+  /** DG：body 厚度；GAA：sheet 厚度（nm） */ t: number; /** GAA sheet width */ w: number; finW: number; finH: number; r: number; eot: number; lg: number;
+  /** cm⁻³ */ nsd: number; phiM: number; vgs: number; vds: number;
+  wall: 'hard' | 'finite'; phiB: number; mox: number;
+}
+export const LIMITS: Record<'t' | 'w' | 'finW' | 'finH' | 'r' | 'eot' | 'lg' | 'nsd' | 'phiM' | 'vgs' | 'vds' | 'phiB' | 'mox', [number, number]> = { t: [2, 15], w: [5, 40], finW: [2.5, 15], finH: [5, 40], r: [0, 5], eot: [0.5, 3], lg: [5, 40], nsd: [1e19, 3e20], phiM: [4, 5], vgs: [-0.5, 1.2], vds: [0, 0.8], phiB: [1, 5], mox: [0.1, 1] };
+export const DEFAULTS: Params = { version: 1, name: 'Nanosheet GAA 5×20 nm', kind: 'gaa', t: 5, w: 20, finW: 6, finH: 25, r: 1.5, eot: 1, lg: 12, nsd: 1e20, phiM: 4.5, vgs: 0.6, vds: 0.6, wall: 'hard', phiB: 3.1, mox: 0.42 };
+export const PRESETS: { id: string; name: string; make: () => Params }[] = [
+  { id: 'gaa', name: 'Nanosheet GAA', make: () => ({ ...DEFAULTS }) },
+  { id: 'fin', name: 'FinFET', make: () => ({ ...DEFAULTS, name: 'FinFET 6×25 nm', kind: 'fin', r: 1 }) },
+  { id: 'dg', name: 'Double-gate', make: () => ({ ...DEFAULTS, name: 'Double-gate 5 nm', kind: 'dg' }) },
+  { id: 'thick', name: '厚 body（兩個表面 channel）', make: () => ({ ...DEFAULTS, name: 'Double-gate 12 nm', kind: 'dg', t: 12, vgs: 0.8 }) },
+  { id: 'thin', name: '薄 body（volume inversion）', make: () => ({ ...DEFAULTS, name: 'Double-gate 3 nm', kind: 'dg', t: 3, vgs: 0.8 }) },
+];
+export const NAMES: Record<Kind, string> = { dg: 'Double-gate', fin: 'FinFET', gaa: 'Nanosheet GAA' };
+export class InputError extends Error {}
+export function check(p: Params) {
+  if (!['dg', 'fin', 'gaa'].includes(p.kind) || !['hard', 'finite'].includes(p.wall)) throw new InputError('結構或邊界條件不正確');
+  for (const k of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) { const v = p[k], [a, b] = LIMITS[k]; if (typeof v !== 'number' || !isFinite(v)) throw new InputError(`${k} 不是數字`); if (v < a || v > b) throw new InputError(`${k} = ${v} 超出範圍 ${a}–${b}`); }
+}
+export function parse(o: unknown): Params { const q = o as Partial<Params>; if (!q || typeof q !== 'object' || !('kind' in q)) throw new InputError('JSON 格式不符'); const r = { ...DEFAULTS } as Record<string, unknown>; for (const k of Object.keys(DEFAULTS)) if (k in q) r[k] = (q as Record<string, unknown>)[k]; const p = r as unknown as Params; p.name = String(p.name).slice(0, 60); check(p); return p; }
+export const dims = (p: Params) => (p.kind === 'dg' ? { W: 0, H: p.t } : p.kind === 'fin' ? { W: p.finW, H: p.finH } : { W: p.w, H: p.t });
+/** corner radius 不可超過短邊的一半 */
+export const radius = (p: Params) => { const { W, H } = dims(p); return p.kind === 'dg' ? 0 : Math.min(p.r, W / 2, p.kind === 'fin' ? H : H / 2); };
+/** gate 覆蓋的周長（nm）；double-gate 為每單位寬度的兩個表面 */
+export function wEff(p: Params) { const { W, H } = dims(p), c = (2 - Math.PI / 2) * radius(p); return p.kind === 'dg' ? 2 : p.kind === 'fin' ? 2 * H + W - 2 * c : 2 * (W + H) - 4 * c; }
