@@ -3,7 +3,7 @@
 1–8 階段全部完成：求解器、截面頁、沿通道頁、I–V、FinFET／nanosheet 的 NEGF、3D、比較、教學 8 步、驗證頁、README、打包。
 ## 測試
 - `npm test` 全部通過；網頁驗證頁 24 項全部通過（數字見 README）。
-- 滑桿範圍角落掃描：double-gate 48／48；nanosheet、FinFET 各 48 組通過（最後一次改 Anderson 歷史後，各重跑 16 組）。
+- 滑桿範圍角落掃描（快速網格）：double-gate、nanosheet、FinFET 各 48 組，144 組全部收斂。
 - 內建瀏覽器檢查 1440×900 與 414×896，無 console error、無橫向溢出。未在實體 iPhone 測試。
 ## 已知問題
 - 滑桿以外的極端偏壓（例如 V_GS = 1.5 V、厚 15 nm、EOT 0.5 nm 的 nanosheet）可能不收斂，畫面顯示「未收斂」。
