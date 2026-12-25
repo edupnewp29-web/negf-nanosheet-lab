@@ -1,7 +1,7 @@
 {
   "name": "negf-nanosheet-lab",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "NEGF Nanosheet Lab：Schrödinger–Poisson + mode-space NEGF + 3D + 教學",
   "scripts": {

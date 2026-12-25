@@ -1,8 +1,8 @@
 /** 截面：有限體積離散、Poisson 與 effective-mass Schrödinger、量子與古典自洽解。double-gate 視為 ny = 1（每 nm 寬度） */
-import { CHI, EPS_OX, EPS_SI, GS, HB2, KT, n1d, NC, QE0, VALLEYS } from './constants';
+import { EPS_OX, EPS_SI, GS, HB2, KT, n1d, QE0, VALLEYS } from './constants';
 import { dFm, dFp, F0, fd, Fm, Fp } from './fermi';
 import { bandChol, bandSolve, lowest, type Eig } from './linalg';
-import { dims, radius, wEff, type Params } from './params';
+import { dims, radius, wEff, type Params, bandsOf, flat0, nBand } from './params';
 
 export interface Grid {
   ny: number; nz: number; N: number; y: number[]; z: number[]; /** element 材料：0 Si、1 oxide、2 gate */ mat: Uint8Array;
@@ -71,7 +71,7 @@ export interface Subband { v: number; E: number; /** 線密度（nm⁻¹；doubl
 export interface Metrics { Ntot: number; peakDist: number; centroid: number; ratio: number; nPeak: number; nMid: number }
 export interface SectionState { ok: boolean; iter: number; dU: number; Vgs: number; U: Float64Array; n: Float64Array; q: Float64Array; subs: Subband[]; m: Metrics; trunc: number }
 /** 每個 valley 對應的 Schrödinger 算子（質量組合相同者共用） */
-export function valleyOps(g: Grid, p: Params) { const key: string[] = [], ops: Op[] = [], of = VALLEYS.map((v) => { const my = g.ny === 1 ? 0 : v.my, s = `${my}/${v.mz}`; let i = key.indexOf(s); if (i < 0) { i = key.length; key.push(s); ops.push(makeOp(g, p, v.my, v.mz)); } return i; }); return { ops, of }; }
+export function valleyOps(g: Grid, p: Params) { const key: string[] = [], ops: Op[] = [], bv = bandsOf(p), of = bv.map((b) => { const v = VALLEYS[b]; const my = g.ny === 1 ? 0 : v.my, s = `${my}/${v.mz}`; let i = key.indexOf(s); if (i < 0) { i = key.length; key.push(s); ops.push(makeOp(g, p, v.my, v.mz)); } return i; }); return { ops, of, bv }; }
 /** 平衡態 subband 密度（含 degeneracy）與導數；η = (μ − E)/kT */
 export const subDens = (dg: boolean, v: number, eta: number) => { const V = VALLEYS[v], g = GS * V.gv; return dg ? g * n1d(V.mx) * n1d(V.my) * F0(eta) : g * n1d(V.mx) * Fm(eta); };
 const dSub = (dg: boolean, v: number, eta: number) => { const V = VALLEYS[v], g = GS * V.gv; return dg ? g * n1d(V.mx) * n1d(V.my) * fd(-eta) : g * n1d(V.mx) * dFm(eta); };
@@ -98,14 +98,14 @@ export function cutLine(g: Grid, p: Params, n: ArrayLike<number>): { x: number[]
   return { x, v };
 }
 export class Section {
-  readonly g: Grid; private P: Poisson2D; readonly ops: Op[]; readonly of: number[]; private k: number[]; readonly dg: boolean;
-  constructor(readonly p: Params, h: number) { this.g = makeGrid(p, h); this.P = new Poisson2D(this.g); const o = valleyOps(this.g, p); this.ops = o.ops; this.of = o.of; this.dg = p.kind === 'dg'; this.k = this.ops.map(() => (this.dg ? 6 : 8)); }
-  private start(Vgs: number, U0?: Float64Array) { const Ug = this.p.phiM - CHI - Vgs, U = U0 ? U0.slice() : new Float64Array(this.g.N).fill(Ug); for (let i = 0; i < this.g.N; i++) if (this.g.gate[i]) U[i] = Ug; return U; }
-  classical(Vgs: number, U0?: Float64Array): SectionState { const g = this.g, U = this.start(Vgs, U0), ok = this.P.solve(U, (u, q, d) => { for (let i = 0; i < g.N; i++) if (g.volSi[i]) { const e = -u[i] / KT; q[i] = NC * Fp(e) * g.volSi[i]; d[i] = (-NC * dFp(e) * g.volSi[i]) / KT; } }), n = new Float64Array(g.N), q = new Float64Array(g.N); for (let i = 0; i < g.N; i++) if (g.volSi[i]) { n[i] = NC * Fp(-U[i] / KT); q[i] = n[i] * g.volSi[i]; } return { ok, iter: 1, dU: 0, Vgs, U, n, q, subs: [], m: metrics(g, this.p, q, n), trunc: 0 }; }
+  readonly g: Grid; private P: Poisson2D; readonly ops: Op[]; readonly of: number[]; readonly bv: number[]; private nb: number; private k: number[]; readonly dg: boolean;
+  constructor(readonly p: Params, h: number) { this.g = makeGrid(p, h); this.P = new Poisson2D(this.g); const o = valleyOps(this.g, p); this.ops = o.ops; this.of = o.of; this.bv = o.bv; this.nb = nBand(p); this.dg = p.kind === 'dg'; this.k = this.ops.map(() => (this.dg ? 6 : 8)); }
+  private start(Vgs: number, U0?: Float64Array) { const Ug = flat0(this.p) - Vgs, U = U0 ? U0.slice() : new Float64Array(this.g.N).fill(Ug); for (let i = 0; i < this.g.N; i++) if (this.g.gate[i]) U[i] = Ug; return U; }
+  classical(Vgs: number, U0?: Float64Array): SectionState { const NC = this.nb, g = this.g, U = this.start(Vgs, U0), ok = this.P.solve(U, (u, q, d) => { for (let i = 0; i < g.N; i++) if (g.volSi[i]) { const e = -u[i] / KT; q[i] = NC * Fp(e) * g.volSi[i]; d[i] = (-NC * dFp(e) * g.volSi[i]) / KT; } }), n = new Float64Array(g.N), q = new Float64Array(g.N); for (let i = 0; i < g.N; i++) if (g.volSi[i]) { n[i] = NC * Fp(-U[i] / KT); q[i] = n[i] * g.volSi[i]; } return { ok, iter: 1, dU: 0, Vgs, U, n, q, subs: [], m: metrics(g, this.p, q, n), trunc: 0 }; }
   *quantum(Vgs: number, from?: SectionState): Generator<{ iter: number; dU: number }, SectionState> {
     const g = this.g, dg = this.dg, N = g.N, U = from ? this.start(Vgs, from.U) : this.classical(Vgs).U; let subs: Subband[] = [], ok = false, dU = Infinity, iter = 0, trunc = 0;
     for (iter = 1; iter <= 60; iter++) {
-      const eig: Eig[] = []; const need = new Uint8Array(this.ops.length).fill(1); for (let tries = 0; tries < 8; tries++) { this.ops.forEach((o, i) => { if (need[i]) eig[i] = solveOp(o, U, this.k[i]); }); if (eig.some((e) => !e.vec.length || e.res > 1e-5)) return this.pack(Vgs, U, subs, false, iter, Infinity, 1); subs = []; this.of.forEach((o, v) => eig[o].vec.forEach((phi, j) => subs.push({ v, E: eig[o].val[j], N: subDens(dg, v, -eig[o].val[j] / KT), phi, op: o }))); const tot = subs.reduce((a, s) => a + s.N, 0); let more = false; trunc = 0; const grow = new Uint8Array(this.ops.length); this.of.forEach((o, v) => { const l = subs.filter((s) => s.v === v), t = l[l.length - 1].N / tot; trunc = Math.max(trunc, t); if (t > 1e-5 && this.k[o] < Math.min(this.ops[o].n, 60)) { more = true; grow[o] = 1; } }); if (!more) break; this.k = this.k.map((k, i) => (grow[i] ? Math.min(60, this.ops[i].n, Math.ceil(k * 1.5)) : k)); need.set(grow); }
+      const eig: Eig[] = []; const need = new Uint8Array(this.ops.length).fill(1); for (let tries = 0; tries < 8; tries++) { this.ops.forEach((o, i) => { if (need[i]) eig[i] = solveOp(o, U, this.k[i]); }); if (eig.some((e) => !e.vec.length || e.res > 1e-5)) return this.pack(Vgs, U, subs, false, iter, Infinity, 1); subs = []; this.of.forEach((o, iv) => { const v = this.bv[iv];  eig[o].vec.forEach((phi, j) => subs.push({ v, E: eig[o].val[j], N: subDens(dg, v, -eig[o].val[j] / KT), phi, op: o })); }); const tot = subs.reduce((a, s) => a + s.N, 0); let more = false; trunc = 0; const grow = new Uint8Array(this.ops.length); this.of.forEach((o, iv) => { const v = this.bv[iv], l = subs.filter((s) => s.v === v), t = l[l.length - 1].N / tot; trunc = Math.max(trunc, t); if (t > 1e-5 && this.k[o] < Math.min(this.ops[o].n, 60)) { more = true; grow[o] = 1; } }); if (!more) break; this.k = this.k.map((k, i) => (grow[i] ? Math.min(60, this.ops[i].n, Math.ceil(k * 1.5)) : k)); need.set(grow); }
       const old = U.slice();
       const sq = subs.map((s) => s.phi.map((x) => x * x)), good = this.P.solve(U, (u, q, d) => { for (let s = 0; s < subs.length; s++) { const S = subs[s], o = this.ops[S.op], f = sq[s], k = S.E / KT; if (S.N < 1e-12) continue; for (let a = 0; a < o.n; a++) { const i = o.unk[a], e = -k - (u[i] - old[i]) / KT; q[i] += f[a] * subDens(dg, S.v, e); d[i] -= (f[a] * dSub(dg, S.v, e)) / KT; } } });
       if (!good) return this.pack(Vgs, U, subs, false, iter, Infinity, trunc); dU = 0; for (let i = 0; i < N; i++) dU = Math.max(dU, Math.abs(U[i] - old[i])); if (dU < 1e-6) { ok = true; break; } yield { iter, dU };

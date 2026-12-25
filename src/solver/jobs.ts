@@ -1,6 +1,6 @@
 /** 背景計算的工作項目；全部寫成 generator，worker 可在每次 yield 時中斷過期的計算 */
 import { NUM, solveDevice, spectrum, type Device, type Mode, type Spectrum } from '../physics/device';
-import { check, wEff, type Params } from '../physics/params';
+import { check, flat0, wEff, type Params } from '../physics/params';
 import { EPS_OX, EPS_SI, QE0, VALLEYS } from '../physics/constants';
 import { cutLine, Section, type Metrics, type SectionState } from '../physics/section';
 import { crit, findVt } from './analysis';
@@ -16,7 +16,7 @@ export function* sectionJob(p: Params, h = p.kind === 'fin' && p.finH > 30 ? 0.5
   check(p); const s = new Section(p, h), c = s.classical(p.vgs); yield { msg: '古典 Poisson 完成' }; const g = s.quantum(p.vgs); let r = g.next(); while (!r.done) { yield { msg: `量子自洽第 ${r.value.iter} 次，ΔU = ${(r.value.dU * 1e3).toPrecision(2)} meV` }; r = g.next(); } const q = r.value;
   const eq = q.ok ? s.classicalAt(q.m.Ntot, p.vgs - 0.1) : null, perim = s.g.perim, tot = q.m.Ntot, subs = q.subs.slice(0, 12).map((b) => { const o = s.ops[b.op], psi = new Float32Array(s.g.N); for (let a = 0; a < o.n; a++) psi[o.unk[a]] = b.phi[a] ** 2 / s.g.vol[o.unk[a]]; return { v: b.v, E: b.E, N: b.N / tot, psi }; });
   let out: SectionOut = { p, ny: s.g.ny, nz: s.g.nz, y: s.g.y, z: s.g.z, q: side(s, q), c: side(s, c), cq: eq && side(s, eq), subs, iter: q.iter, dU: q.dU, trunc: q.trunc, cox: ((EPS_OX / QE0 / p.eot) * 1.602176634e-19) * 1e20, perim, extra: false }; if (!q.ok || !extras) return out; yield { section: out };
-  const dv = 0.01, g2 = s.quantum(p.vgs + dv, q); let r2 = g2.next(); while (!r2.done) { yield { msg: '求 inversion capacitance' }; r2 = g2.next(); } const c2 = s.classical(p.vgs + dv, c.U), cap = (a: number, b: number) => (((b - a) / dv / perim) * 1.602176634e-19) * 1e20; const vq = yield* vtOf(s, true, p.phiM - 4.25), vc = yield* vtOf(s, false, p.phiM - 4.3);
+  const dv = 0.01, g2 = s.quantum(p.vgs + dv, q); let r2 = g2.next(); while (!r2.done) { yield { msg: '求 inversion capacitance' }; r2 = g2.next(); } const c2 = s.classical(p.vgs + dv, c.U), cap = (a: number, b: number) => (((b - a) / dv / perim) * 1.602176634e-19) * 1e20; const vq = yield* vtOf(s, true, flat0(p) - 0.2), vc = yield* vtOf(s, false, flat0(p) - 0.25);
   out = { ...out, cinvQ: r2.value.ok ? cap(q.m.Ntot, r2.value.m.Ntot) : NaN, cinvC: cap(c.m.Ntot, c2.m.Ntot), vtq: vq.v, vtc: vc.v, extra: true }; return out;
 }
 export interface DeviceOut { ok: boolean; status: string; iter: number; dU: number; p: Params; x: Float64Array; ny: number; nz: number; y: number[]; z: number[]; /** 電子密度 nm⁻³，[x][節點] */ n: Float32Array; modes: Mode[]; I: number; It: number; Ih: number; Isc: number; cons: number; rb: number; bound: number; nE: number; hist: number[]; N1: Float64Array; muD: number; sp: Spectrum | null; ms: number }
@@ -30,7 +30,7 @@ export function* deviceJob(p: Params, num: keyof typeof NUM): Generator<Yield, D
 export interface Curve { key: string; x: number[]; I: number[]; It: number[]; Isc: number[]; bad: number; total: number }
 /** 掃描 V_GS（fix = V_DS）或 V_DS（fix = V_GS） */
 export function* curveJob(p: Params, key: string, axis: 'vgs' | 'vds', fix: number, xs: number[]): Generator<Yield, Curve> { let from: Device | undefined, c: Curve = { key, x: [], I: [], It: [], Isc: [], bad: 0, total: xs.length }; const w = wEff(p); for (const x of xs) { const q = axis === 'vgs' ? { ...p, vgs: x, vds: fix } : { ...p, vds: x, vgs: fix }, d = yield* run(q, 'fast', from, `${key}（${c.x.length + 1}／${xs.length}）`); if (d.ok) from = d; const ok = d.ok ? 1 : NaN; c = { ...c, x: [...c.x, x], I: [...c.I, (ok * d.I) / w], It: [...c.It, (ok * d.It) / w], Isc: [...c.Isc, (ok * d.Isc) / w], bad: c.bad + (d.ok ? 0 : 1) }; yield { curve: c }; } return c; }
-export const vgGrid = (p: Params) => [-0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8].map((v) => +(v + p.phiM - 4.5).toFixed(4));
+export const vgGrid = (p: Params) => [-0.1, -0.05, 0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.7, 0.8].map((v) => +(v + flat0(p) - 0.45).toFixed(4));
 /** 由 I–V 內插 I 對應的 V_GS（log I 的三點拋物線）；超出掃描範圍回傳 NaN */
 export function vAt(c: Curve, I: number): number { const y = c.I.map((v) => Math.log(v)), t = Math.log(I), n = y.length; let i = -1; for (let k = 0; k < n - 1; k++) if (y[k] <= t && y[k + 1] >= t) { i = k; break; } if (i < 0) return NaN; const a = Math.max(0, Math.min(n - 3, i)), [x0, x1, x2] = c.x.slice(a, a + 3), [y0, y1, y2] = y.slice(a, a + 3); if (n < 3) return NaN; return (x0 * (t - y1) * (t - y2)) / ((y0 - y1) * (y0 - y2)) + (x1 * (t - y0) * (t - y2)) / ((y1 - y0) * (y1 - y2)) + (x2 * (t - y0) * (t - y1)) / ((y2 - y0) * (y2 - y1)); }
 /** 由兩條 I_D–V_GS 得到 V_t、SS、DIBL；電流為每 nm 有效寬度 */

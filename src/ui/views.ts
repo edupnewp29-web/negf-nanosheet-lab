@@ -41,7 +41,7 @@ export class SectionView extends Canvas {
     g.strokeStyle = css('--ink'); g.lineWidth = 1.2; const X = (v: number) => x0 + (v - b.y0) * S, Yp = (v: number) => y0 + (b.z1 - v) * S; g.beginPath(); if (p.kind === 'dg') { for (const v of [0, p.t]) { g.moveTo(X(b.y0), Yp(v)); g.lineTo(X(b.y1), Yp(v)); } } else { const D = dims(p), r = Math.min(p.r, D.W / 2, p.kind === 'fin' ? D.H : D.H / 2) * S; g.roundRect(X(-D.W / 2), Yp(D.H), D.W * S, D.H * S, p.kind === 'fin' ? [r, r, 0, 0] : r); } g.stroke();
     g.strokeStyle = css('--ax'); g.lineWidth = 1; g.strokeRect(x0, y0, w, h); const st = nice(b.z1 - b.z0, Math.max(2, h / 45)), su = nice(b.y1 - b.y0, Math.max(2, w / 55)); for (let v = Math.ceil(b.z0 / st) * st; v <= b.z1 + 1e-9; v += st) { g.beginPath(); g.moveTo(x0 - 4, Yp(v)); g.lineTo(x0, Yp(v)); g.stroke(); this.text(String(+v.toFixed(2)), x0 - 6, Yp(v) + 4, 'right'); } if (p.kind !== 'dg') for (let v = Math.ceil(b.y0 / su) * su; v <= b.y1 + 1e-9; v += su) { g.beginPath(); g.moveTo(X(v), y0 + h); g.lineTo(X(v), y0 + h + 4); g.stroke(); this.text(String(+v.toFixed(2)), X(v), y0 + h + 15); }
     this.text(p.kind === 'dg' ? '寬度方向均勻（示意）' : 'y（nm）', x0 + w / 2, y0 + h + 29); g.save(); g.translate(x0 - 32, y0 + h / 2); g.rotate(-Math.PI / 2); this.text('z（nm）', 0, 0); g.restore();
-    this.c.setAttribute('aria-label', `${p.name} 截面電子密度圖`);
+    this.c.setAttribute('aria-label', `${p.name} 截面載子密度圖`);
   }
 }
 export class ChannelView extends Canvas {

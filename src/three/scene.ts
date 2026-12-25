@@ -34,6 +34,6 @@ export class Scene3D {
     this.span = Math.hypot(L, w, H + 6); const key = `${p.kind}/${w}/${H}/${p.lg}`; if (key !== this.key) { this.key = key; this.reset(); } this.kick();
   }
   redraw() { this.set(this.d); }
-  static note = '色彩為電子密度平方根，source／drain 為綠色、oxide 為黃色、gate 為灰色';
+  static note = '色彩為載子密度平方根，source／drain 為綠色、oxide 為黃色、gate 為灰色';
 }
 export type { Params };

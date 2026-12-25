@@ -26,7 +26,8 @@ V_t：固定電流 100 nA × W_eff/L_g；W_eff 為 gate 覆蓋周長（double-ga
 
 ## 假設與誤差來源
 - 固定 (100) 表面、[100] 傳輸。實際 FinFET 常見 (110) 側壁與 ⟨110⟩ 傳輸，結果不同。
-- 忽略 mode coupling、電洞、scattering；S/D 為約 8 nm、完全游離、abrupt junction，不含 contact resistance。
+- 每次只算一種載子（電子或電洞）；忽略 mode coupling、scattering；S/D 為約 8 nm、完全游離、abrupt junction，不含 contact resistance。
+- 電洞（p-type）只看趨勢：重電洞 0.49 m0、輕電洞 0.16 m0，等向 parabolic，以電洞能量（−E）解同一組方程式，偏壓以 V_SG、V_SD 正值表示。沒有 band mixing、warping、strain 與 split-off band；由此得到的 Nv 約 1.0e19 cm⁻³，低於 Sze 列出的 2.65e19 cm⁻³。準確計算需要 k·p。
 - FinFET／nanosheet 的切面 Schrödinger 使用縮減基底（source 與 channel 中央的精確解），驗證頁列出能階誤差。
 - 只計入 contact band edge 在 μ + 9–13 kT 以下的 mode。
 - 「快速」網格的位能收斂標準為 0.5 meV；收斂緩慢的低摻雜結構，電流可能差約 1%。
@@ -38,6 +39,10 @@ V_t：固定電流 100 nA × W_eff/L_g；W_eff 為 gate 覆蓋周長（double-ga
 | ml、mt | 0.92、0.19 m0 | Taur & Ning, *Fundamentals of Modern VLSI Devices*, 2nd ed. |
 | Si/SiO₂ 電子 barrier | 3.1 eV | Taur & Ning 2nd ed. |
 | Oxide 有效質量 | 0.42 m0 | Sze & Ng, *Physics of Semiconductor Devices*, 3rd ed.，習題採用值 |
+| 重電洞、輕電洞 | 0.49、0.16 m0 | Sze & Ng 3rd ed. 附錄 G |
+| Si/SiO₂ 電洞 barrier | 4.6 eV | Taur & Ning 2nd ed. |
+| 電洞的 oxide 有效質量 | 0.42 m0 | 沿用電子值，教學假設 |
+| Eg(Si) | 1.12 eV | Taur & Ning 2nd ed.、Sze 3rd ed. |
 | χ(Si) | 4.05 eV | Sze & Ng 3rd ed. |
 | ε(Si)、ε(SiO₂) | 11.7、3.9 | 常用教科書值，未逐頁核對 |
 | 幾何、EOT、摻雜、work function | — | 教學假設 |
@@ -73,5 +78,10 @@ V_t：固定電流 100 nA × W_eff/L_g；W_eff 為 gate 覆蓋周長（double-ga
 | 13 | 網格收斂：double-gate 的 V_t | 基準（h 0.5、dx 0.5 nm）：252.8；截面加密（h 0.25 nm）：252.9；通道加密（dx 0.25 nm）：252.3；能量積分容差 ÷10：252.8 mV |
 | 13 | 網格收斂：nanosheet 5×10 nm（3D Poisson）的 I_D | 快速（0.6 nm）：4.811；截面 0.4 nm：4.827；通道 0.4 nm：4.817 µA |
 | 13 | 縮減基底與完整截面 Schrödinger 的能階差（未用於建基底的切面） | 1.33e-3 meV |
+| 14 | 電洞：5 nm infinite well 的 HH、LH 基態 | 30.68、93.95 meV |
+| 14 | 電洞：V_SD = 0 的電流與左右對稱 | 0.00e+0 A/µm，密度差 0.0000% |
+| 14 | 電洞：長通道（L_g = 40 nm）subthreshold swing | 59.76 mV/dec |
+| 14 | 電洞：L_g 縮短的 tunneling 比例與 SS | 6 nm：63.8%、144.4 mV/dec；10 nm：35.9%、92.0 mV/dec；20 nm：12.4%、64.9 mV/dec；40 nm：2.0%、59.8 mV/dec |
+| 14 | 電洞：double-gate I_D 的網格收斂與電流守恆 | 993.8／995.9／997.0 µA/µm；守恆 4.89e-15 |
 
 第 2 項在粗網格下誤差為 6.3%（0.4 nm）與 2.8%（0.2 nm），需要 0.1 nm 才低於 1%；門檻沒有放寬。
