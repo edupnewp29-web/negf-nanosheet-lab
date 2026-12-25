@@ -9,8 +9,8 @@
 - 滑桿以外的極端偏壓（例如 V_GS = 1.5 V、厚 15 nm、EOT 0.5 nm 的 nanosheet）可能不收斂，畫面顯示「未收斂」。
 - 高 fin（N7、16 nm 級範例）約需 8 秒，I–V 需數分鐘。
 - TSMC 相關尺寸來自第三方網站的搜尋摘要，未核對原頁。
-## 下一步（未做，需使用者決定）
-- 部署到 GitHub Pages。
+## 部署
+- 使用者同意後部署：https://edupnewp29-web.github.io/negf-nanosheet-lab/（gh-pages 分支放 `dist/` 內容）。更新時重新測試、build，再推 main 與 gh-pages。
 ## 選擇紀錄
 - 驗證 2 未放寬門檻，改用 0.1 nm 網格並檢查收斂趨勢。
 - 電流守恆以總電流檢查（單一 mode 的極小電流只有捨入誤差）。

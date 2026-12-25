@@ -2,6 +2,8 @@
 
 在瀏覽器內即時求解 double-gate、FinFET 與 nanosheet GAA 的量子截面與 ballistic 傳輸。純靜態網站，無後端。
 
+線上版：https://edupnewp29-web.github.io/negf-nanosheet-lab/
+
 > 這是教學與概念驗證工具。使用 effective mass 與 ballistic 近似，不含完整 band structure、strain、scattering、gate leakage 與 band-to-band tunneling。厚度小於約 3–4 nm、p-type 或需要絕對電流時不可直接採用，也不能取代商用或 atomistic 模擬。
 
 ## 執行
