@@ -1,9 +1,18 @@
-# PROGRESS
+# PROGRESS（v1.0.0，2026-12-25）
 ## 已完成
-- 階段 1–2、4–5（求解器）：1D／2D Schrödinger、截面自洽、古典對照、mode-space NEGF、3D Poisson 自洽。
-- 驗證 1–13 全部通過（數字見 `src/solver/validation.ts` 執行結果）。
-## 下一步
-- worker、介面（探索／比較／教學／驗證）、3D、測試檔、README、build、瀏覽器檢查。
+1–8 階段全部完成：求解器、截面頁、沿通道頁、I–V、FinFET／nanosheet 的 NEGF、3D、比較、教學 8 步、驗證頁、README、打包。
+## 測試
+- `npm test` 全部通過；網頁驗證頁 24 項全部通過（數字見 README）。
+- 滑桿範圍角落掃描：double-gate 48／48；nanosheet、FinFET 各 48 組通過（最後一次改 Anderson 歷史後，各重跑 16 組）。
+- 內建瀏覽器檢查 1440×900 與 414×896，無 console error、無橫向溢出。未在實體 iPhone 測試。
+## 已知問題
+- 滑桿以外的極端偏壓（例如 V_GS = 1.5 V、厚 15 nm、EOT 0.5 nm 的 nanosheet）可能不收斂，畫面顯示「未收斂」。
+- 高 fin（N7、16 nm 級範例）約需 8 秒，I–V 需數分鐘。
+- TSMC 相關尺寸來自第三方網站的搜尋摘要，未核對原頁。
+## 下一步（未做，需使用者決定）
+- 部署到 GitHub Pages。
 ## 選擇紀錄
-- 驗證 2 在粗網格（表面 0.4／0.2 nm）誤差 6.3%／2.8%，未放寬門檻，改用 0.1 nm 網格（0.75%）並同時檢查收斂趨勢。
-- 忽略 contact band edge 高於 μ + 9–13 kT 的 mode；截面依鏡面對稱分塊對角化。
+- 驗證 2 未放寬門檻，改用 0.1 nm 網格並檢查收斂趨勢。
+- 電流守恆以總電流檢查（單一 mode 的極小電流只有捨入誤差）。
+- mode 以波函數重疊追蹤；第 5 次疊代後固定對應，避免 avoided crossing 造成振盪。
+- 阻尼試過但收斂率變差，未採用；Anderson 歷史由 5 增為 9。

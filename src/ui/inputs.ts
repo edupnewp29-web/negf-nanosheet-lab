@@ -17,7 +17,7 @@ export class Inputs {
   readonly el = h('div'); preset = 'gaa'; private note = h('p', { class: 'hint' }); private box = h('div', { class: 'preset' });
   constructor(private get: () => Params, private change: () => void, private load: (id: string) => void) {}
   private touch = () => { if (this.preset) { this.get().name = `自訂 ${this.get().name.replace(/^自訂 /, '')}`.slice(0, 60); this.preset = ''; this.presets(); } this.change(); };
-  private presets() { this.box.replaceChildren(...PRESETS.map((q) => h('button', { class: q.id === this.preset ? 'on' : '', 'aria-pressed': String(q.id === this.preset), onclick: () => this.load(q.id) }, q.name))); this.note.textContent = PRESETS.find((q) => q.id === this.preset)?.note ?? '範例只使用公開教科書參數；幾何、EOT、摻雜與 work function 為教學假設，不代表任何公司製程。'; }
+  private presets() { this.box.replaceChildren(...PRESETS.map((q) => h('button', { class: q.id === this.preset ? 'on' : '', 'aria-pressed': String(q.id === this.preset), onclick: () => this.load(q.id) }, q.name))); this.note.replaceChildren(rich(PRESETS.find((q) => q.id === this.preset)?.note ?? '範例只使用公開教科書參數；幾何、EOT、摻雜與 work function 為教學假設，不代表任何公司製程。')); }
   draw() {
     const p = this.get(), t = this.touch, L = LIMITS, n = (label: string, k: keyof typeof LIMITS, unit: string, range: [number, number], hint?: string, scale = 1, log = false) => num(label, p[k], { unit, k: scale, range, log, min: L[k][0] / scale, max: L[k][1] / scale, hint }, (v) => { p[k] = v; t(); }); this.presets();
     this.el.replaceChildren(h('h3', {}, '範例'), this.box, this.note,

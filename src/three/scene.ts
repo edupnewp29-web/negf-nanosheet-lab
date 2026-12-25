@@ -14,7 +14,7 @@ export class Scene3D {
   private kick() { this.dirty = true; if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.render(); }); }
   private render() { if (!this.r || !this.dirty) return; const w = this.el.clientWidth, h = this.el.clientHeight; if (w < 10 || h < 10) return; const s = this.r.getSize(new THREE.Vector2()); if (s.x !== w || s.y !== h) { this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.span) this.fit(); } this.dirty = false; this.r.render(this.s, this.cam); }
   private fit() { this.cam.updateProjectionMatrix(); }
-  reset() { const k = this.span * 2.05 * Math.max(1, 1.25 / this.cam.aspect); this.cam.position.set(-0.48 * k, 0.42 * k, 0.77 * k); this.ctl?.target.set(0, 0, 0); this.ctl?.update(); this.kick(); }
+  reset() { const k = this.span * 1.6 * Math.max(1, 1.25 / this.cam.aspect); this.cam.position.set(-0.48 * k, 0.42 * k, 0.77 * k); this.ctl?.target.set(0, 0, 0); this.ctl?.update(); this.kick(); }
   set(d: DeviceOut | null) {
     this.d = d; this.grp.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); const a = m.material as THREE.MeshBasicMaterial | undefined; a?.map?.dispose(); a?.dispose?.(); }); this.grp.clear(); if (!d || !this.r) { this.kick(); return; }
     const p = d.p, { W, H } = dims(p), dg = p.kind === 'dg', w = dg ? 12 : W, L = d.x[d.x.length - 1] - d.x[0], b = box(p), z0 = (b.z0 + b.z1) / 2, clip = this.cut ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] : []; // 剖開時移除靠觀看者的半邊

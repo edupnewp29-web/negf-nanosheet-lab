@@ -38,7 +38,7 @@ export class Plot {
   }
   set(spec: Spec) { this.spec = spec; this.msg = ''; this.draw(); }
   /** 未收斂或尚無資料：清空曲線，只顯示訊息 */
-  message(title: string, m: string) { this.spec = null; this.msg = m; this.head.replaceChildren(rich(title)); this.draw(); }
+  message(title: string, m: string) { this.spec = null; this.msg = m; const q = document.createElement('span'); q.append(rich(title)); this.head.replaceChildren(q); this.draw(); }
   busy(b: boolean) { this.el.classList.toggle('busy', b); }
   /** 圖表面板全螢幕時依視窗高度放大，其餘用固定高度 */
   private height(s: Spec) {
