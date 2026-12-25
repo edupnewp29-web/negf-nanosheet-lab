@@ -48,14 +48,14 @@ export function lowest(H: Float64Array, n: number, b: number, k: number, floor: 
   const lo = floor - 2e-3;
   const L = H.slice(); for (let i = 0; i < n; i++) L[i * w + b] -= lo; if (!bandChol(L, n, b)) return { val: new Float64Array(0), vec: [], res: Infinity };
   const V: Float64Array[] = [], add = (x: Float64Array) => { const n0 = norm(x); for (let p = 0; p < 2; p++) for (const v of V) { let s = 0; for (let i = 0; i < n; i++) s += v[i] * x[i]; for (let i = 0; i < n; i++) x[i] -= s * v[i]; } const nn = norm(x); if (!(nn > 1e-10 * n0)) return false; for (let i = 0; i < n; i++) x[i] /= nn; V.push(x); return true; };
-  let seed = 12345; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5, M0 = Math.max(k + 14, Math.round(1.9 * k) + 12); let last: Eig = { val: new Float64Array(0), vec: [], res: Infinity };
+  let seed = 12345; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5, M0 = Math.round(2 * k) + 26; let last: Eig = { val: new Float64Array(0), vec: [], res: Infinity };
   for (let cyc = 0; cyc < 5; cyc++) {
     V.length = 0; const M = Math.min(n, Math.round(M0 * 1.5 ** cyc)); for (let i = 0; i < 3; i++) add(Float64Array.from({ length: n }, rnd));
     for (let q = 0; V.length < M && q < V.length; q++) { const x = V[q].slice(); bandSolve(L, n, b, x); add(x); }
     const m = V.length, HV = V.map(mul), A = new Float64Array(m * m); for (let i = 0; i < m; i++) for (let j = 0; j <= i; j++) { let s = 0; const a = V[i], c = HV[j]; for (let q = 0; q < n; q++) s += a[q] * c[q]; A[i * m + j] = A[j * m + i] = s; }
     const r = eigSym(A, m), vec: Float64Array[] = []; let res = 0; const kk = Math.min(k, m);
     for (let j = 0; j < kk; j++) { const x = new Float64Array(n), hx = new Float64Array(n); for (let q = 0; q < m; q++) { const c = r.vec[q * m + j], v = V[q], h = HV[q]; for (let i = 0; i < n; i++) { x[i] += c * v[i]; hx[i] += c * h[i]; } } let e = 0; for (let i = 0; i < n; i++) e = Math.max(e, Math.abs(hx[i] - r.val[j] * x[i])); res = Math.max(res, e); vec.push(x); }
-    last = { val: r.val.slice(0, kk), vec, res }; if (res < 1e-7) break; // 未收斂：加大子空間重算
+    last = { val: r.val.slice(0, kk), vec, res }; if (res < 3e-6) break; // 特徵值誤差約為殘差平方；未收斂：加大子空間重算
   }
   return last;
 }

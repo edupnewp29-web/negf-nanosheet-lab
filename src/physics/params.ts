@@ -5,14 +5,18 @@ export interface Params {
   /** cm⁻³ */ nsd: number; phiM: number; vgs: number; vds: number;
   wall: 'hard' | 'finite'; phiB: number; mox: number;
 }
-export const LIMITS: Record<'t' | 'w' | 'finW' | 'finH' | 'r' | 'eot' | 'lg' | 'nsd' | 'phiM' | 'vgs' | 'vds' | 'phiB' | 'mox', [number, number]> = { t: [2, 15], w: [5, 40], finW: [2.5, 15], finH: [5, 40], r: [0, 5], eot: [0.5, 3], lg: [5, 40], nsd: [1e19, 3e20], phiM: [4, 5], vgs: [-0.5, 1.2], vds: [0, 0.8], phiB: [1, 5], mox: [0.1, 1] };
+export const LIMITS: Record<'t' | 'w' | 'finW' | 'finH' | 'r' | 'eot' | 'lg' | 'nsd' | 'phiM' | 'vgs' | 'vds' | 'phiB' | 'mox', [number, number]> = { t: [2, 15], w: [5, 40], finW: [2.5, 15], finH: [5, 60], r: [0, 5], eot: [0.5, 3], lg: [5, 40], nsd: [1e19, 3e20], phiM: [4, 5], vgs: [-1.5, 1.5], vds: [0, 0.8], phiB: [1, 5], mox: [0.1, 1] };
 export const DEFAULTS: Params = { version: 1, name: 'Nanosheet GAA 5×20 nm', kind: 'gaa', t: 5, w: 20, finW: 6, finH: 25, r: 1.5, eot: 1, lg: 12, nsd: 1e20, phiM: 4.5, vgs: 0.6, vds: 0.6, wall: 'hard', phiB: 3.1, mox: 0.42 };
-export const PRESETS: { id: string; name: string; make: () => Params }[] = [
+export const PRESETS: { id: string; name: string; note?: string; make: () => Params }[] = [
   { id: 'gaa', name: 'Nanosheet GAA', make: () => ({ ...DEFAULTS }) },
   { id: 'fin', name: 'FinFET', make: () => ({ ...DEFAULTS, name: 'FinFET 6×25 nm', kind: 'fin', r: 1 }) },
   { id: 'dg', name: 'Double-gate', make: () => ({ ...DEFAULTS, name: 'Double-gate 5 nm', kind: 'dg' }) },
+  { id: 'wire', name: 'Nanowire GAA 6×6 nm', make: () => ({ ...DEFAULTS, name: 'Nanowire GAA 6×6 nm', w: 6, t: 6, r: 3 }) },
   { id: 'thick', name: '厚 body（兩個表面 channel）', make: () => ({ ...DEFAULTS, name: 'Double-gate 12 nm', kind: 'dg', t: 12, vgs: 0.8 }) },
   { id: 'thin', name: '薄 body（volume inversion）', make: () => ({ ...DEFAULTS, name: 'Double-gate 3 nm', kind: 'dg', t: 3, vgs: 0.8 }) },
+  { id: 'n7', name: 'TSMC N7 級 FinFET', note: 'Fin 寬 6 nm、高 52 nm：WikiChip N7 條目（第三方網站，經搜尋摘要取得，非 TSMC 官方數字）。L_g、EOT、摻雜、work function 與圓角都是教學假設。', make: () => ({ ...DEFAULTS, name: 'TSMC N7 級 FinFET（近似）', kind: 'fin', finW: 6, finH: 52, r: 1.5, lg: 18 }) },
+  { id: 'n16', name: 'TSMC 16 nm 級 FinFET', note: 'Fin 寬 6 nm、高 42 nm：WikiChip 對 TSMC 16 nm 與 7 nm 的比較文章（第三方網站，經搜尋摘要取得，非 TSMC 官方數字）。其餘參數都是教學假設。', make: () => ({ ...DEFAULTS, name: 'TSMC 16 nm 級 FinFET（近似）', kind: 'fin', finW: 6, finH: 42, r: 1.5, lg: 30 }) },
+  { id: 'n2', name: 'N2 世代 nanosheet（假設）', note: '查不到 TSMC 公開的 N2 sheet 厚度、寬度或 L_g；這裡全部是教學假設，只用來示範寬 nanosheet。', make: () => ({ ...DEFAULTS, name: 'N2 世代 nanosheet（全部為假設）', w: 30, t: 5, lg: 14 }) },
 ];
 export const NAMES: Record<Kind, string> = { dg: 'Double-gate', fin: 'FinFET', gaa: 'Nanosheet GAA' };
 export class InputError extends Error {}

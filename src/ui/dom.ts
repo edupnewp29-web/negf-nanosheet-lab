@@ -6,7 +6,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
 }
 /** 下標記法 X_Y 轉成 <sub>（僅限本專案常用符號），其餘文字以 textContent 處理 */
 export function rich(t: string): DocumentFragment {
-  const f = document.createDocumentFragment(), re = /(?<![A-Za-z0-9])([A-Zκσανδεtw]{1,2})_([A-Za-z0-9]+)/g; let i = 0;
+  const f = document.createDocumentFragment(), re = /(?<![A-Za-z0-9])([A-Zκσανδεμtzw]{1,2})_([A-Za-z0-9]+)/g; let i = 0;
   for (const m of t.matchAll(re)) { f.append(t.slice(i, m.index), h('i', {}, m[1]), h('sub', {}, m[2])); i = m.index! + m[0].length; }
   f.append(t.slice(i)); return f;
 }
